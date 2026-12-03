@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { M } from './kit.js';
 import { ASSETS, aoMat } from './assets.js';
+import { HERO, HeroRig, HPOSE, heroScarfMat } from './hero.js';
 
 export const HS = 2.4;                      // the people of heaven are larger than life: world metres per model unit
 const V3 = THREE.Vector3, YAX = new V3(0, 1, 0);
@@ -237,23 +238,24 @@ const POSE = {
 
 export class Figure {
   constructor(spec) {
-    const s = this.spec = spec, k = this.k = HS * (s.scale || 1), kind = s.kind, fairy = kind === 'fairy';
+    const s = this.spec = spec, k = this.k = HS * (s.scale || 1), kind = s.kind, fairy = kind === 'fairy', hero = !!HERO.protos[kind];
     this.root = new THREE.Group(); this.root.scale.setScalar(k); this.body = new THREE.Group(); this.body.rotation.order = 'ZXY'; this.root.add(this.body);
     this.cloth = new THREE.Group(); this.pos = this.root.position; this.heading = 0; this.lean = 0; this.roll = 0; this.ph = (s.seed || 1) * 2.399;
     this.fly = 0; this.greet = 0; this.hold = 0; this.bow = 0; this.holdPoint = new V3(); this.look = null; this.headYaw = 0; this.headPitch = 0;
-    this.pose = POSE[s.pose || kind]; this.tL = new V3(), this.tR = new V3(); this.strips = [];
+    this.pose = hero && fairy ? HPOSE[s.pose || 'fairy'] : POSE[s.pose || kind]; this.ua = UA; this.fa = FA; this.tL = new V3(), this.tR = new V3(); this.strips = [];
     const skin = s.skin || '#ecd0bd', skinM = SKINM(skin), sleeveM = cloth(-1, s.sleeve || s.top), mats = this.mats = dress(s, skin);
     const add = (geo, mat, parent = this.body) => { const m = new THREE.Mesh(geo, mat); m.receiveShadow = false; parent.add(m); return m; };
     // torso and neck: rigid parts modelled in Blender, dressed in this figure's colours
     const W = s.broad || 1;
-    part(fairy || s.high ? 'torso_f' : 'torso_m', mats, this.body).scale.set(W, 1, W);
+    if (!hero) part(fairy || s.high ? 'torso_f' : 'torso_m', mats, this.body).scale.set(W, 1, W);
     // head
     const head = this.head = new THREE.Group(); head.position.set(0, 0.44, 0); head.rotation.order = 'YXZ'; this.body.add(head); head.scale.setScalar(s.headScale || 1);
-    part({ fairy: 'head_f', elder: 'head_e', child: 'head_c' }[kind] || 'head_m', mats, head); part('hair_' + s.hair, mats, head);
+    if (!hero) part({ fairy: 'head_f', elder: 'head_e', child: 'head_c' }[kind] || 'head_m', mats, head); if (!hero) part('hair_' + s.hair, mats, head);
     // arms
     this.sh = [new V3(0.168 * W, 0.35, 0), new V3(-0.168 * W, 0.35, 0)]; this.el = [new V3(), new V3()]; this.wr = [new V3(), new V3()]; this.arm = [];
     const thick = s.thick || 1;
-    for (let i = 0; i < 2; i++) { const up = new THREE.Group(), fo = new THREE.Group(); up.userData.len = UA; fo.userData.len = FA; this.body.add(up, fo);
+    if (hero) for (let i = 0; i < 2; i++) { const up = new THREE.Group(), fo = new THREE.Group(), h0 = new THREE.Group(), h1 = new THREE.Group(); up.userData.len = UA; fo.userData.len = FA; this.body.add(up, fo, h0, h1); h1.visible = false; this.arm.push({ up, fo, h0, h1 }); }
+    else     for (let i = 0; i < 2; i++) { const up = new THREE.Group(), fo = new THREE.Group(); up.userData.len = UA; fo.userData.len = FA; this.body.add(up, fo);
       const fs = s.armour ? 0.55 : 1; part('sleeve_up', mats, up).scale.set(thick, 1, thick); part(s.armour ? 'sleeve_fo_t' : 'sleeve_fo', mats, fo).scale.set(thick * fs, 1, thick * fs); if (s.armour) part('bracer', mats, fo); add(limb(0.024, 0.020, FA + 0.01, 8), skinM, fo);
       const h0 = add(handGeo(i ? 'r0' : 'l0'), mats.skin), h1 = add(handGeo(i ? 'r1' : 'l1'), mats.skin); h1.visible = false; this.arm.push({ up, fo, h0, h1 }); }
     this.grip = !!s.grip; if (this.grip) { this.arm[1].h0.visible = false; this.arm[1].h1.visible = true; }
@@ -261,16 +263,19 @@ export class Figure {
     const fabM = cloth(s.fab, s.skirt, { roughness: 0.78 });
     const ta = s.tassets ? 0.86 : 1, rows0 = fairy || s.high ? [[0.185, 0.146, 0.110], [0.06, 0.168, 0.140], [-0.10, 0.205, 0.172]] : [[0.045, 0.133 * W, 0.104 * W], [-0.10, 0.19 * W * ta, 0.16 * W * ta]];
     const K = s.robeK ?? (fairy ? 8 : 7), hem = s.hem ?? (fairy ? [0.47, 0.41] : [0.36, 0.31]);
-    this.skirt = new Skirt(rows0, K, (s.robeSeg ?? 0.16) * k, [0.235 * k * W * ta * ta, 0.20 * k * W * ta * ta], [hem[0] * k * ta, hem[1] * k * ta], fabM, { ph: this.ph, N: 44, pleats: fairy ? 18 : 12, pleat: fairy ? 0.06 : 0.035, flut: fairy ? 0.11 : 0.06 }); this.cloth.add(this.skirt.mesh);
+    if (!hero) this.skirt = new Skirt(rows0, K, (s.robeSeg ?? 0.16) * k, [0.235 * k * W * ta * ta, 0.20 * k * W * ta * ta], [hem[0] * k * ta, hem[1] * k * ta], fabM, { ph: this.ph, N: 44, pleats: fairy ? 18 : 12, pleat: fairy ? 0.06 : 0.035, flut: fairy ? 0.11 : 0.06 }); if (this.skirt) this.cloth.add(this.skirt.mesh);
     const strip = (n, seg, w0, w1, mat, o) => { const st = new Strip(n, seg * k, w0 * k, w1 * k, mat, { ph: this.ph + this.strips.length, ...o }); this.strips.push(st); this.cloth.add(st.mesh); return st; };
-    if (!s.noTails) this.tails = [0, 1].map(() => strip(6, s.tailSeg ?? 0.105, 0.10, (s.tailW ?? 0.34) * 0.6, sleeveM, { grav: 6, flut: 0.6, drag: 3.6 }));
-    if (s.ribbon) { const rm = sheer(s.ribbon), n = s.ribbonN ?? 16;
+    if (!s.noTails && !hero) this.tails = [0, 1].map(() => strip(6, s.tailSeg ?? 0.105, 0.10, (s.tailW ?? 0.34) * 0.6, sleeveM, { grav: 6, flut: 0.6, drag: 3.6 }));
+    if (s.ribbon && hero) { const rm = heroScarfMat(s), n = s.ribbonN ?? 16;   // a real-width 披帛 for the modelled fairies
+      this.rib = [0, 1].map(i => strip(11, 0.058, 0.045, 0.075, rm, { grav: 2.2, flut: 1.2, twist: 0.7, drag: 2.8, ph: this.ph + i * 3 })); this.ribBack = strip(9, 0.1, 0.06, 0.06, rm, { vRep: 1 }); }
+    else if (s.ribbon) { const rm = sheer(s.ribbon), n = s.ribbonN ?? 16;
       this.rib = [0, 1].map(i => strip(n, 0.18, 0.15, 0.24, rm, { grav: 1.4, flut: 1.9, twist: 0.9, drag: 2.4, ph: this.ph + i * 3 })); this.ribBack = strip(9, 0.1, 0.15, 0.15, rm, {}); }
-    if (s.longHair) this.backHair = strip(8, 0.075, 0.125, 0.05, HAIR, { grav: 7, flut: 0.35, drag: 4.2 });
-    if (s.cape) this.cape = strip(9, 0.15, 0.40, 0.70, cloth(-1, s.cape, { roughness: 0.7 }), { grav: 5, flut: 0.8, drag: 3.0, stiff: 1.5 });
-    if (s.beardLen) this.beard = strip(6, s.beardLen / 5, 0.12, 0.02, S({ color: 0xf2f0ea, roughness: 0.9, side: THREE.DoubleSide }), { grav: 7, flut: 0.3, drag: 5, stiff: 6 });
-    if (s.hairBand) this.bands = [0, 1].map(i => strip(8, 0.06, 0.022, 0.03, cloth(-1, s.hairBand), { grav: 2, flut: 1.2, twist: 1.0, ph: i * 2 }));
-    this._props(s, add);
+    if (s.longHair && !hero) this.backHair = strip(8, 0.075, 0.125, 0.05, HAIR, { grav: 7, flut: 0.35, drag: 4.2 });
+    if (s.cape && !hero) this.cape = strip(9, 0.15, 0.40, 0.70, cloth(-1, s.cape, { roughness: 0.7 }), { grav: 5, flut: 0.8, drag: 3.0, stiff: 1.5 });
+    if (s.beardLen && !hero) this.beard = strip(6, s.beardLen / 5, 0.12, 0.02, S({ color: 0xf2f0ea, roughness: 0.9, side: THREE.DoubleSide }), { grav: 7, flut: 0.3, drag: 5, stiff: 6 });
+    if (s.hairBand && !hero) this.bands = [0, 1].map(i => strip(8, 0.06, 0.022, 0.03, cloth(-1, s.hairBand), { grav: 2, flut: 1.2, twist: 1.0, ph: i * 2 }));
+    this.heroKind = hero; this._props(s, add);
+    if (hero) { this.hero = new HeroRig(this, s); this.sh = this.hero.sh; this.ua = this.hero.ua; this.fa = this.hero.fa; }
   }
   _props(s, add) {
     const R = this.arm[1], B = this.body; let hand = R.h1; const wood = S({ color: 0x5b4532, roughness: 0.8 });
@@ -298,8 +303,8 @@ export class Figure {
     else if (P === 'tray') { const tr = new THREE.Group(); tr.position.set(0, 0.105, 0.30); B.add(tr); this.tray = tr; add(new THREE.CylinderGeometry(0.17, 0.13, 0.025, 20), S({ color: 0x9c6b2f, metalness: 0.7, roughness: 0.4 }), tr);
       for (const [x, z, y] of [[-0.065, 0.02, 0.06], [0.065, 0.02, 0.06], [0, -0.05, 0.06], [0, 0.0, 0.155]]) { const pg = new THREE.SphereGeometry(0.062, 14, 10), pp = pg.attributes.position; for (let i = 0; i < pp.count; i++) { const yy = pp.getY(i); if (yy > 0) pp.setY(i, yy * (1 + 0.5 * Math.pow(yy / 0.062, 3))); } pg.computeVertexNormals();
         const peach = add(pg.translate(x, y, z), S({ color: 0xf7b9a4, roughness: 0.6, emissive: 0x5a1a14, emissiveIntensity: 0.25 }), tr); peach.rotation.z = x * 2; add(ball(1, 0.03, 0.004, 0.016, x + 0.045, y - 0.03, z + 0.03, 6, 4), S({ color: 0x5d8a55, roughness: 0.8 }), tr); } }
-    if (s.pauldron) for (const sx of [-1, 1]) { const g = new THREE.Group(); g.position.set(sx * 0.168 * (s.broad || 1), 0.35, 0); B.add(g); part(sx > 0 ? 'pauldron_l' : 'pauldron_r', this.mats, g); }
-    if (s.tassets) part('tassets', this.mats, B).scale.set(s.broad || 1, 1, s.broad || 1);
+    if (s.pauldron && !this.heroKind) for (const sx of [-1, 1]) { const g = new THREE.Group(); g.position.set(sx * 0.168 * (s.broad || 1), 0.35, 0); B.add(g); part(sx > 0 ? 'pauldron_l' : 'pauldron_r', this.mats, g); }
+    if (s.tassets && !this.heroKind) part('tassets', this.mats, B).scale.set(s.broad || 1, 1, s.broad || 1);
     if (s.mirror) { add(ball(1, 0.075, 0.075, 0.02, 0, 0.245, 0.103, 14, 10), S({ color: 0xe8d9a0, metalness: 1, roughness: 0.18 })); add(ball(1, 0.05, 0.04, 0.03, 0, 0.03, 0.10, 10, 8), GOLD); }
     if (s.backSword) { const sw = new THREE.Group(); sw.position.set(0.02, 0.22, -0.13); sw.rotation.z = 0.5; B.add(sw); add(new THREE.BoxGeometry(0.035, 0.74, 0.016), S({ color: 0x2c3340, roughness: 0.4 }), sw); add(new THREE.BoxGeometry(0.11, 0.022, 0.03).translate(0, 0.38, 0), GOLD, sw); add(new THREE.CylinderGeometry(0.012, 0.012, 0.16, 8).translate(0, 0.47, 0), S({ color: 0x1b1e26, roughness: 0.6 }), sw); }
     if (s.legs) for (const sx of [-1, 1]) { add(limb(0.07, 0.05, 0.78, 10).rotateX(Math.PI).translate(sx * 0.075, -0.10, 0), S({ color: s.legs, roughness: 0.85 })); add(ball(1, 0.05, 0.035, 0.085, sx * 0.075, -0.90, 0.035, 10, 8), S({ color: s.shoes || 0xb8322b, roughness: 0.7 })); }
@@ -332,16 +337,17 @@ export class Figure {
     const palmL = _c.set(-0.9, 0, 0.45), hold = this.hold;
     if (hold > 0.001) { _a.copy(this.holdPoint); _a.y += 0.014 * k; _a.applyMatrix4(_m.copy(bw).invert()); _b.subVectors(_a, this.sh[0]).normalize(); _a.addScaledVector(_b, -HANDLEN * 0.7); this.tL.lerp(_a, hold); }
     for (let i = 0; i < 2; i++) { const A = this.arm[i], sx = i ? -1 : 1, pole = _a.set(sx * 0.55, -0.75 + f * 0.3, -0.45 + (i === 0 ? hold * 0.3 : 0));
-      ik2(this.sh[i], i ? this.tR : this.tL, UA, FA, pole, this.el[i], this.wr[i]); place(A.up, this.sh[i], this.el[i]); hang(A.fo, this.el[i], this.wr[i]);
+      ik2(this.sh[i], i ? this.tR : this.tL, this.ua, this.fa, pole, this.el[i], this.wr[i]); place(A.up, this.sh[i], this.el[i]); hang(A.fo, this.el[i], this.wr[i]);
       let palm; if (i === 0) { palm = palmL; if (f > 0) palm.lerp(_b.set(0, -0.2, 1), f); if (hold > 0) { _b.set(0, -1, 0).transformDirection(_m.copy(bw).invert()); palm.lerp(_b, hold); } } else palm = _c.set(this.grip ? 0.3 : 0.9, 0, this.grip ? 1 : 0.45).lerp(_b.set(0, -0.2, 1), this.grip ? 0 : f);
       aim(A.h0, this.el[i], this.wr[i], palm); A.h1.position.copy(A.h0.position); A.h1.quaternion.copy(A.h0.quaternion); }
     const hl = hold > 0.5; this.arm[0].h0.visible = !hl; this.arm[0].h1.visible = hl;
     if (this.dangle) { const dg = this.dangle; dg.parent.updateWorldMatrix(true, false); dg.parent.getWorldQuaternion(_q).invert(); dg.quaternion.copy(_q).multiply(_q2.setFromAxisAngle(YAX, this.heading)); dg.rotateX(Math.sin(t * 1.7) * 0.10 - this.fly * 0.45); }
     // cloth, in world space
     const down = _d.set(0, -1, 0).clone(), back = Zw.clone().multiplyScalar(-1);
-    this.skirt.step(dt, time, B, k, this.fly);
+    if (this.skirt) this.skirt.step(dt, time, B, k, this.fly);
+    if (this.hero) this.hero.update(this, dt, time);
     if (this.tails) for (let i = 0; i < 2; i++) { _a.lerpVectors(this.el[i], this.wr[i], 0.80).addScaledVector(_c.set(0, 0, 1).applyQuaternion(this.arm[i].fo.quaternion), 0.17 * (this.spec.thick || 1)).applyMatrix4(bw); _b.subVectors(this.wr[i], this.el[i]).transformDirection(bw); this.tails[i].step(dt, time, _a.clone(), down, _b.clone()); }
-    if (this.rib) { const eL = this.el[0].clone().applyMatrix4(bw), eR = this.el[1].clone().applyMatrix4(bw), mid = new V3(0, 0.27, -0.20).applyMatrix4(bw);
+    if (this.rib) { const eL = this.el[0].clone().applyMatrix4(bw), eR = this.el[1].clone().applyMatrix4(bw), mid = new V3(0, this.hero ? 0.31 : 0.27, this.hero ? -0.13 : -0.20).applyMatrix4(bw);
       this.rib[0].step(dt, time, eL, back, Yw); this.rib[1].step(dt, time, eR, back, Yw); this.ribBack.curve(eL, mid, eR, time, Yw); }
     const hw = this.head.matrixWorld;
     if (this.backHair) { const he = hw.elements; this.backHair.step(dt, time, new V3(0, 0.07, -0.085).applyMatrix4(hw), Yw.clone().multiplyScalar(-1), new V3(he[0], he[1], he[2]).normalize()); }

@@ -87,6 +87,7 @@ async function loadModel(loader, n) {
   for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
   return loader.parseAsync(u8.buffer, './models/');
 }
+export function loadGLB(n) { const l = new GLTFLoader(); l.setMeshoptDecoder(MeshoptDecoder); return loadModel(l, n); }
 export async function loadAssets(names, onStep) {
   const [nMarble, nDoors, nCaihua, nDragon, dims] = await Promise.all([normalFromPicture('t2_marble_dragon', 3.2), normalFromPicture('t3_doors', 3.0, 1024, 576), normalFromPicture('t1_caihua', 1.4, 1024, 576), normalFromPicture('t5_red_dragon', 2.4, 512, 768),
     fetch('./models/dims.json').then(r => r.json())]);

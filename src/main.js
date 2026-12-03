@@ -4,7 +4,8 @@ import { SUN, installFog, makeSky, makeNoiseTex, cloudTopCPU, Post } from './gfx
 import { buildWorld, makeCranes, START, LANDMARKS } from './world.js';
 import { Cast, TOUR } from './cast.js';
 import { HS } from './people.js';
-import { loadAssets } from './assets.js';
+import { loadAssets, loadGLB } from './assets.js';
+import { loadHero } from './hero.js';
 
 installFog();
 const $ = id => document.getElementById(id);
@@ -25,6 +26,7 @@ const sun = new THREE.DirectionalLight(new THREE.Color(1.0, 0.89, 0.73), 4.5); s
 const hemi = new THREE.HemisphereLight(new THREE.Color(0.62, 0.74, 0.98), new THREE.Color(0.92, 0.90, 0.86), 0.27); scene.add(hemi); sun.layers.enable(1); hemi.layers.enable(1);
 
 await loadAssets(['hall_main', 'hall_side', 'hall_lake', 'hall_moon', 'gate', 'pavilion', 'pagoda', 'rail', 'xumi', 'huabiao', 'censer', 'lantern', 'rock_isle', 'rock_isle2', 'rock_crag', 'rock_peak', 'rock_peak2', 'pine0', 'pine1', 'pine2', 'gallery', 'gallery_cap', 'bridge', 'pier', 'skybridge', 'bi', 'stair_a', 'stair_b', ...['head_f', 'head_m', 'head_e', 'head_c', 'hair_loops', 'hair_high', 'hair_triple', 'hair_knot', 'hair_bald', 'hair_hat', 'hair_helmet', 'hair_twin', 'torso_f', 'torso_m', 'sleeve_up', 'sleeve_fo', 'sleeve_fo_t', 'hand_l0', 'hand_l1', 'hand_r0', 'hand_r1', 'pauldron_l', 'pauldron_r', 'tassets', 'bracer'].map(n => 'p_' + n)]);
+await loadHero(loadGLB);
 const world = buildWorld(); scene.add(world.group);
 const cranes = makeCranes(); cranes.mesh.layers.enable(1); scene.add(cranes.mesh);
 { // one static shadow map for the whole palace: the sun does not move and neither do the buildings
