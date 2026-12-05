@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>云阙行</title>
+<style>
+  :root { --ink: #1d2733; --paper: #f4f1ea; --gold: #c9a55a; --jade: #9ccfb2; --serif: "Songti SC", "STSong", "Noto Serif SC", "Source Han Serif SC", "SimSun", serif; --kai: "Kaiti SC", "STKaiti", "KaiTi", var(--serif); }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #c9d4e2; overflow: hidden; font-family: var(--serif); color: var(--paper); -webkit-user-select: none; user-select: none; touch-action: none; }
+  canvas#c { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  .shadow { text-shadow: 0 1px 10px rgba(20, 32, 48, .55), 0 0 2px rgba(20, 32, 48, .5); }
+
+  /* ---------- start screen ---------- */
+  #start { position: fixed; inset: 0; z-index: 20; display: flex; align-items: stretch; justify-content: flex-end; background: #aebccc url(./tex/title.jpg) center/cover no-repeat; transition: opacity 1.2s ease; }
+  #start::before { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(232, 238, 245, 0) 22%, rgba(228, 235, 243, .74) 56%, rgba(234, 240, 246, .96) 80%), linear-gradient(0deg, rgba(20, 30, 44, .30), rgba(20, 30, 44, 0) 30%); }
+  #start.gone { opacity: 0; pointer-events: none; }
+  .panel { position: relative; width: min(520px, 100%); padding: clamp(24px, 6vh, 64px) clamp(20px, 4vw, 56px); display: flex; flex-direction: column; justify-content: center; gap: 22px; color: var(--ink); }
+  .title-row { display: flex; align-items: flex-start; gap: 18px; }
+  h1 { margin: 0; writing-mode: vertical-rl; font-family: var(--kai); font-weight: 500; font-size: clamp(64px, 13vh, 118px); letter-spacing: .12em; line-height: 1; }
+  .seal { writing-mode: vertical-rl; font-size: 13px; letter-spacing: .5em; color: #f6efe2; background: #a23a2c; padding: 10px 5px 6px; border-radius: 3px; margin-top: 10px; }
+  .sub { font-size: 16px; letter-spacing: .28em; color: #40505f; border-top: 1px solid rgba(29, 39, 51, .35); padding-top: 14px; }
+  .keys { display: grid; grid-template-columns: auto 1fr; gap: 7px 16px; font-size: 14px; color: #33414f; align-items: center; }
+  .keys b { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-weight: 600; font-size: 12px; padding: 3px 8px; border: 1px solid rgba(29, 39, 51, .45); border-radius: 4px; background: rgba(255, 255, 255, .55); white-space: nowrap; justify-self: start; }
+  #go { align-self: flex-start; font-family: var(--serif); font-size: 19px; letter-spacing: .5em; padding: 13px 26px 13px 34px; color: #f7f2e6; background: #1f2a37; border: 1px solid var(--gold); border-radius: 2px; cursor: pointer; transition: background .2s, transform .2s; }
+  #go:hover { background: #2c3b4d; transform: translateY(-1px); }
+  #go:disabled { opacity: .55; cursor: progress; }
+  .fine { font-size: 12px; color: #5a6875; letter-spacing: .08em; line-height: 1.7; }
+
+  /* ---------- HUD ---------- */
+  #hud { position: fixed; inset: 0; z-index: 10; pointer-events: none; opacity: 0; transition: opacity 1s ease .4s; }
+  #hud.on { opacity: 1; }
+  #dot { position: absolute; left: 50%; top: 50%; width: 4px; height: 4px; margin: -2px; border-radius: 50%; background: rgba(255, 255, 255, .75); box-shadow: 0 0 6px rgba(30, 40, 60, .6); }
+  #log { position: absolute; left: max(18px, env(safe-area-inset-left)); top: 16px; font-size: 13px; letter-spacing: .18em; line-height: 1.9; }
+  #log .name { font-family: var(--kai); font-size: 20px; letter-spacing: .3em; }
+  #log .bar { width: 100%; height: 1px; background: linear-gradient(90deg, var(--gold), transparent); margin: 3px 0 5px; }
+  #stat { position: absolute; left: max(18px, env(safe-area-inset-left)); bottom: 16px; font-size: 12px; letter-spacing: .14em; opacity: .85; font-variant-numeric: tabular-nums; }
+  #hint { position: absolute; right: max(18px, env(safe-area-inset-right)); bottom: 16px; font-size: 12px; letter-spacing: .12em; opacity: .8; text-align: right; line-height: 1.8; }
+  #place { position: absolute; left: 50%; top: 13%; transform: translateX(-50%); text-align: center; opacity: 0; transition: opacity 1.2s ease; }
+  #place.on { opacity: 1; }
+  #place .n { font-family: var(--kai); font-size: clamp(34px, 6vh, 56px); letter-spacing: .5em; padding-left: .5em; }
+  #place .l { font-size: 15px; letter-spacing: .3em; margin-top: 8px; padding: 8px 0 0 .3em; border-top: 1px solid rgba(255, 255, 255, .6); }
+  #prompt { position: absolute; left: 50%; bottom: 23%; transform: translateX(-50%); display: flex; gap: 14px; opacity: 0; transition: opacity .3s; white-space: nowrap; }
+  #prompt.on { opacity: 1; }
+  #prompt span { font-size: 15px; letter-spacing: .2em; padding: 7px 14px 7px 9px; background: rgba(22, 32, 46, .42); border: 1px solid rgba(255, 255, 255, .35); border-radius: 3px; backdrop-filter: blur(3px); }
+  #prompt b { font-family: ui-monospace, Menlo, monospace; font-size: 12px; padding: 2px 7px; margin-right: 8px; border: 1px solid var(--gold); border-radius: 3px; color: #f3dfae; }
+  #say { position: absolute; left: 50%; bottom: 9%; transform: translateX(-50%); width: min(720px, 86vw); text-align: center; opacity: 0; transition: opacity .5s; }
+  #say.on { opacity: 1; }
+  #say .who { font-family: var(--kai); font-size: 17px; letter-spacing: .4em; color: #f3dfae; margin-bottom: 6px; }
+  #say .txt { font-size: clamp(17px, 2.6vh, 22px); letter-spacing: .14em; line-height: 1.7; text-wrap: balance; }
+  #marks { position: absolute; inset: 0; overflow: hidden; }
+  .mk { position: absolute; left: 0; top: 0; font-size: 12px; letter-spacing: .22em; padding-left: .22em; white-space: nowrap; opacity: 0; transition: opacity .5s; will-change: transform; }
+  .mk::after { content: ""; display: block; width: 5px; height: 5px; margin: 5px auto 0; transform: rotate(45deg); border: 1px solid #f3dfae; background: rgba(243, 223, 174, .25); }
+  .mk.met::after { background: #f3dfae; }
+  #ride { position: absolute; right: max(18px, env(safe-area-inset-right)); top: 16px; display: flex; align-items: stretch; gap: 7px; pointer-events: auto; }
+  #ride button { font: inherit; font-size: 13px; letter-spacing: .16em; color: #fff; background: rgba(22, 32, 46, .30); border: 1px solid rgba(255, 255, 255, .32); border-radius: 3px; padding: 5px 10px 5px 7px; cursor: pointer; backdrop-filter: blur(3px); transition: background .2s, border-color .2s; }
+  #ride button:hover { background: rgba(22, 32, 46, .5); }
+  #ride button b { font-family: ui-monospace, Menlo, monospace; font-size: 11px; font-weight: normal; color: #f3dfae; margin-right: 6px; }
+  #ride button.on { border-color: var(--gold); background: rgba(120, 88, 30, .50); }
+  #ride i { width: 1px; background: rgba(255, 255, 255, .35); margin: 3px 3px; }
+  #touch { display: none; }
+  @media (hover: none) and (pointer: coarse) {
+    #touch { display: block; position: absolute; inset: 0; pointer-events: none; }
+    #stick { position: absolute; left: max(22px, env(safe-area-inset-left)); bottom: 56px; width: 124px; height: 124px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, .5); background: rgba(22, 32, 46, .18); pointer-events: auto; }
+    #knob { position: absolute; left: 50%; top: 50%; width: 50px; height: 50px; margin: -25px; border-radius: 50%; background: rgba(255, 255, 255, .5); }
+    .tb { position: absolute; width: 58px; height: 58px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, .55); background: rgba(22, 32, 46, .28); color: #fff; font-family: var(--serif); font-size: 17px; pointer-events: auto; }
+    #hint, #dot { display: none; }
+    #ride { top: 10px; gap: 4px; } #ride button { font-size: 11px; padding: 4px 6px 4px 5px; letter-spacing: .08em; } #ride button b { display: none; }
+    #stat { bottom: 8px; }
+  }
+  @media (prefers-reduced-motion: reduce) { #start, #hud, #place, #prompt, #say { transition: none; } }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div id="hud">
+  <div id="marks" class="shadow"></div>
+  <div id="dot"></div>
+  <div id="log" class="shadow"><div class="name">云阙行</div><div class="bar"></div><div id="logTxt">游历 0 / 8 · 结缘 0 / 16</div></div>
+  <div id="place" class="shadow"><div class="n" id="placeN"></div><div class="l" id="placeL"></div></div>
+  <div id="prompt" class="shadow"></div>
+  <div id="say" class="shadow"><div class="who" id="sayWho"></div><div class="txt" id="sayTxt"></div></div>
+  <div id="stat" class="shadow"></div>
+  <div id="ride" class="shadow"></div>
+  <div id="hint" class="shadow">WASD 飞行 · 空格 升 · C 降 · Shift 疾飞<br>V 切换视角 · T 或 1–5 换坐骑<br>E 问候 · F 牵手 · G 请她带路 · M 乐声</div>
+  <div id="touch">
+    <div id="stick"><div id="knob"></div></div>
+    <button class="tb" id="tUp" style="right:22px;bottom:196px">升</button>
+    <button class="tb" id="tDn" style="right:22px;bottom:126px">降</button>
+    <button class="tb" id="tFast" style="right:22px;bottom:56px">疾</button>
+    <button class="tb" id="tE" style="right:92px;bottom:56px">问</button>
+    <button class="tb" id="tF" style="right:162px;bottom:56px">牵</button>
+    <button class="tb" id="tG" style="right:92px;bottom:126px">引</button>
+    <button class="tb" id="tV" style="right:162px;bottom:126px">视</button>
+    <button class="tb" id="tT" style="right:162px;bottom:196px">骑</button>
+  </div>
+</div>
+
+<div id="start">
+  <div class="panel">
+    <div class="title-row"><h1>云阙行</h1><div class="seal">御风游天宫</div></div>
+    <div class="sub">第一 / 第三人称 · 云上天宫飞行漫游</div>
+    <div class="keys">
+      <b>鼠标</b><span>环顾（点击画面锁定视角，或按住拖动）</span>
+      <b>W A S D</b><span>御风飞行　<b>空格</b> 升　<b>C</b> 降　<b>Shift</b> 疾飞</span>
+      <b>E</b><span>飞近仙人，与之问候</span>
+      <b>F</b><span>牵起仙女的手，同游天宫（再按松手）</span>
+      <b>G</b><span>牵手时请她带路，慢游八景</span>
+      <b>V</b><span>切换第一人称 / 第三人称</span>
+      <b>T</b><span>换坐骑（或按 1–5）：御风 · 御剑 · 驾鹤 · 腾云 · 风火轮</span>
+    </div>
+    <button id="go" disabled>筑云中…</button>
+    <div class="fine">建筑在 Blender 中以脚本逐件建模；人物由 Codex 绘制设定图、经 Tripo 生成三维模型并绑定骨骼；贴图与概念设定由 Codex 绘制。<br>建议使用桌面版 Chrome / Edge / Safari。</div>
+  </div>
+</div>
+
+<script type="importmap">{"imports":{"three":"./lib/three.module.min.js","three/addons/":"./lib/jsm/"}}</script>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
