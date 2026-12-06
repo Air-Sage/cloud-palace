@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>云阙行 · 角色配音试听</title>
+<style>
+  :root { --ink: #1d2433; --paper: #f5efe2; --gold: #b98a3e; --line: #e3d8c2; --muted: #7b7262; --kai: "Kaiti SC", "STKaiti", "KaiTi", serif; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 15px/1.6 -apple-system, "PingFang SC", "Hiragino Sans GB", sans-serif; }
+  header { padding: 28px 24px 8px; max-width: 980px; margin: 0 auto; }
+  h1 { font-family: var(--kai); font-weight: 400; font-size: 30px; letter-spacing: .3em; margin: 0 0 4px; }
+  header p { margin: 0; color: var(--muted); }
+  header p.ai { color: #7a3a1c; background: #fff4dc; border: 1px solid #e2c9a0; border-radius: 6px; padding: 6px 10px; margin: 6px 0 8px; }
+  #notice { color: var(--gold); margin-left: 6px; }
+  main { max-width: 980px; margin: 0 auto; padding: 8px 24px 48px; display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 14px; }
+  section { background: #fffaf0; border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px 10px; }
+  .top { display: flex; align-items: baseline; gap: 10px; }
+  h2 { font-family: var(--kai); font-weight: 400; font-size: 21px; letter-spacing: .12em; margin: 0; }
+  .voice { color: var(--gold); font-size: 13px; }
+  .why { color: var(--muted); font-size: 12px; margin: 2px 0 8px; }
+  button { font: inherit; cursor: pointer; border: 0; background: none; color: inherit; text-align: left; }
+  .all { margin-left: auto; font-size: 12px; color: var(--gold); border: 1px solid var(--gold); border-radius: 99px; padding: 1px 10px; }
+  ol { list-style: none; margin: 0; padding: 0; }
+  li button { display: flex; gap: 8px; width: 100%; padding: 4px 6px; border-radius: 6px; }
+  li button:hover, li button.on { background: #f3e7cd; }
+  li .d { margin-left: auto; color: var(--muted); font-variant-numeric: tabular-nums; font-size: 12px; }
+  li .p { color: var(--gold); width: 1em; flex: none; }
+  .none { color: var(--muted); font-size: 13px; }
+</style>
+</head>
+<body>
+<header><h1>角色配音试听</h1><p class="ai">本页及游戏中的全部角色配音均由 AI 生成（即梦 Seed TTS 3.0）。即梦在每句末尾附带的 AI 提示音已剪去，改为在此及游戏开始页标注；游戏中每次会完整播放一次该提示音。<button id="notice">▶ 听提示音</button></p><p>每位角色一个音色。点一句听一句，「全部」按顺序连播。</p></header>
+<main id="list"></main>
+<script type="module">
+const [idx, voices] = await Promise.all([fetch('index.json').then(r => r.json()), fetch('voices.json').then(r => r.json())]);
+const audio = new Audio(); let queue = [], cur = null;
+const play = (btn, file) => { if (cur) cur.classList.remove('on'); cur = btn; btn.classList.add('on'); audio.src = file; audio.play(); };
+audio.onended = () => { if (cur) cur.classList.remove('on'); const n = queue.shift(); if (n) play(...n); };
+const list = document.getElementById('list');
+document.getElementById('notice').onclick = e => { queue = []; play(e.currentTarget, 'notice.m4a'); };
+for (const { who, voice, why } of voices) {
+  const lines = Object.entries(idx[who] || {}), s = document.createElement('section');
+  s.innerHTML = `<div class="top"><h2></h2><span class="voice"></span>${lines.length ? '<button class="all">全部</button>' : ''}</div><div class="why"></div><ol></ol>`;
+  s.querySelector('h2').textContent = who; s.querySelector('.voice').textContent = voice; s.querySelector('.why').textContent = why;
+  const ol = s.querySelector('ol'), items = [];
+  for (const [txt, [file, d]] of lines) {
+    const li = document.createElement('li'), b = document.createElement('button');
+    b.innerHTML = '<span class="p">▶</span><span class="t"></span><span class="d"></span>'; b.querySelector('.t').textContent = txt; b.querySelector('.d').textContent = d.toFixed(1) + 's';
+    b.onclick = () => { queue = []; play(b, file); }; items.push([b, file]); li.append(b); ol.append(li);
+  }
+  if (!lines.length) ol.innerHTML = '<li class="none">还没有录好的台词</li>';
+  s.querySelector('.all')?.addEventListener('click', () => { queue = items.slice(1); play(...items[0]); });
+  list.append(s);
+}
+</script>
+</body>
+</html>
