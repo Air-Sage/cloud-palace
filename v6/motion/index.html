@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1,viewport-fit=cover">
+<base href="../">
+<title>云阙行 · 身韵动作谱</title>
+<link rel="icon" href="tex/seal.svg" type="image/svg+xml">
+<link rel="stylesheet" href="motion/stage.css">
+<script type="importmap">{"imports":{"three":"./lib/three.module.min.js","three/addons/":"./lib/jsm/"}}</script>
+<script>if(new URLSearchParams(location.search).has('test'))document.documentElement.className='test'</script>
+</head><body>
+<canvas id="land" aria-hidden="true"></canvas>
+<div id="stage"><canvas id="picture" aria-label="实时三维人物。拖动环视，滚轮或双指缩放"></canvas></div>
+<main id="chrome" hidden>
+<header>
+ <div class="brand"><img src="tex/seal.svg" alt="">云阙行<em>身韵</em></div>
+ <div id="views" role="group" aria-label="取景">
+   <button data-mode="full">全身</button><button data-mode="torso">半身</button><button data-mode="face">特写</button>
+ </div>
+ <a class="home" href="./">返回天宫<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a>
+</header>
+<nav id="roster" aria-label="选择角色"></nav>
+<section id="book">
+ <div class="chapter"><svg viewBox="0 0 26 26" aria-hidden="true"><path d="M13 1 24 13 13 25 2 13ZM13 6l5 7-5 7-5-7Z"/></svg><h1>动作谱</h1><span id="number"></span></div>
+ <nav id="actions" aria-label="选择动作"></nav>
+ <p id="caption"></p>
+</section>
+<div id="tools">
+ <button id="rig" aria-label="骨架" aria-pressed="false" title="显示或隐藏骨架 B"><svg viewBox="0 0 24 24"><circle cx="12" cy="4" r="2.1"/><path d="M12 6v9M3 7l9 3 9-3M6 21l6-6 6 6M3 7V5m18 2V5"/></svg><span>骨架</span></button>
+ <button id="save" aria-label="导出透明素材" title="导出透明素材" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><path d="M12 2v13m-5-5 5 5 5-5M4 15v5h16v-5"/></svg><span>导出</span></button>
+ <button id="reset" aria-label="复位镜头" title="复位镜头 R"><svg viewBox="0 0 24 24"><path d="M3.6 9a9 9 0 1 1 .6 8M3 3v6h6"/></svg><span>复位</span></button>
+</div>
+<div id="readout"><span id="actor"></span><i></i><span id="title"></span><label class="choose">切换动作<select aria-label="动作列表" id="choice"></select></label></div>
+<div id="inspect" hidden></div>
+<div id="deck">
+ <div class="arrows">
+  <button id="before" aria-label="上一动作" title="上一动作 ↑"><svg viewBox="0 0 24 24"><path d="M5.5 5.5v13M19 5.5 9 12l10 6.5Z"/></svg></button>
+  <button id="play" aria-label="暂停" title="播放或暂停 空格"><svg viewBox="0 0 24 24"><path id="pauseIcon" d="M8.5 5v14m7-14v14" stroke-width="3.5"/><path id="playIcon" d="M8 5 19 12 8 19Z" fill="currentColor"/></svg></button>
+  <button id="after" aria-label="下一动作" title="下一动作 ↓"><svg viewBox="0 0 24 24"><path d="M18.5 5.5v13M5 5.5 15 12 5 18.5Z"/></svg></button>
+ </div>
+ <div id="rail"><input type="range" id="seek" min="0" max="324" step="1" value="0" aria-label="逐帧查看动作">
+  <div><time id="t"></time><span class="usage">拖动环视　·　滚轮缩放　·　← → 逐帧</span><time id="end"></time></div>
+ </div>
+ <div class="rate"><select id="speed" aria-label="播放速度"><option value=".25">0.25×</option><option value=".5">0.5×</option><option value=".75">0.75×</option><option selected value="1">1.0×</option><option value="1.5">1.5×</option></select></div>
+ <div class="rate flow"><select id="flow" aria-label="播放模式"><option value="series">八式连播</option><option value="repeat">单段循环</option><option value="once">单次播放</option></select></div>
+</div>
+</main>
+<dialog id="output" aria-labelledby="outputTitle">
+ <button id="dismiss" aria-label="关闭导出"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M5 19 19 5"/></svg></button>
+ <div id="selection"></div>
+ <h2 id="outputTitle">导出透明素材</h2>
+ <div id="formats">
+  <button id="still"><b>当前帧 <span>PNG</span></b><small>保留当前取景和骨架显示设置</small></button>
+  <button id="sheet"><b>整段精灵图 <span>ZIP</span></b><small>按当前角度取全身，每秒 20 帧<br>透明 PNG 与帧坐标 atlas.json</small></button>
+ </div>
+ <p id="message" aria-live="polite"></p>
+ <a id="file" hidden download>保存到本机</a>
+</dialog>
+<div id="splash"><img src="tex/seal.svg" alt=""><span id="notice">正在载入身韵动作谱</span><a id="retry" href="motion/" hidden>重新载入</a></div>
+<script type="module" src="motion/main.js"></script>
+</body></html>

@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>云阙行 · 同景画质对比</title>
+<link rel="icon" href="../tex/seal.svg" type="image/svg+xml">
+<style>
+:root { --paper:#f7f5ef;--ink:#172e31;--teal:#185657;--dim:#536864;--hair:#bfcac1;--red:#9c3c2f;
+        --serif:"Songti SC","STSong","Noto Serif SC",serif; }
+* {box-sizing:border-box}
+body {margin:0;background:var(--paper);color:var(--ink);font:15px/1.65 system-ui,sans-serif}
+main {width:min(1160px,92vw);margin:0 auto;padding:25px 0 54px}
+header,nav,.row,.links,.modes,.legend {display:flex;align-items:center;justify-content:space-between;gap:12px}
+header {border-bottom:1px solid var(--hair);padding:0 0 15px}
+header span {color:var(--dim);font-size:14px;letter-spacing:.12em}
+h1,h2,p,figure {margin:0}
+h1 {display:flex;align-items:center;font:600 clamp(26px,3vw,36px)/1.3 var(--serif);letter-spacing:.12em}
+h1 small {font:500 11px/1.3 var(--serif);display:inline-block;background:var(--red);writing-mode:vertical-rl;
+         color:#fff7dd;letter-spacing:.18em;border-radius:3px;padding:5px 3px 4px;margin-right:13px}
+h2 {font:600 24px/1.5 var(--serif);letter-spacing:.1em}
+a {color:var(--teal);text-underline-offset:5px}a:hover {color:var(--red)}
+.links{font-size:14px;gap:22px}
+.open {background:var(--ink);color:white;padding:8px 19px;text-decoration:none;border-radius:3px}
+.open:hover {background:var(--teal);color:white}
+nav {margin:16px 0 12px;justify-content:flex-start;gap:5px}
+button {border:0;cursor:pointer;background:none;color:var(--dim);padding:.38em .84em;border-radius:3px;font:inherit}
+button:hover {background:#e8ede7;color:var(--teal)}
+button:focus-visible,input:focus-visible {outline:2px solid #d08439;outline-offset:2px}
+nav button[aria-pressed=true] {background:var(--teal);color:white}
+#zoom {margin-left:auto;border:1px solid var(--hair);font-size:14px;padding:5px 12px}
+#box {--stop:39%;position:relative;aspect-ratio:2.36;overflow:hidden;isolation:isolate;
+       border-radius:4px;background:#192e34;box-shadow:0 6px 16px #0c1f2110;user-select:none}
+#box.full {aspect-ratio:16/9}
+.view {position:absolute;inset:0;overflow:hidden}
+.view img {position:absolute;top:var(--y);left:var(--x);width:var(--w);max-width:none;height:auto;pointer-events:none}
+#before {clip-path:inset(0 calc(100% - var(--stop)) 0 0)}
+#divider {position:absolute;height:100%;width:2px;left:var(--stop);background:#fffdf1;box-shadow:0 0 5px #09141588;transform:translateX(-1px)}
+#divider:after {content:'‹  ›';position:absolute;top:76%;left:50%;transform:translate(-50%,-50%);border-radius:50%;color:var(--ink);
+   font:600 23px/39px system-ui;text-align:center;width:39px;background:#fffdf4;white-space:pre;box-shadow:0 0 10px #13201c66}
+#swipe {position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:ew-resize;margin:0;touch-action:pan-y}
+#box:focus-within {outline:3px solid #c98c4b;outline-offset:2px}
+.tag {position:absolute;top:16px;color:white;border-radius:3px;letter-spacing:.1em;background:#142227cb;padding:4px 11px;font-size:13px}
+.tag.left {left:16px}.tag.right {right:16px;background:#164946eb}
+figcaption {padding:12px 0;color:var(--dim);font-size:14px}
+#caption {color:var(--ink)}
+.legend {white-space:nowrap;font-size:13px}
+.metrics {display:grid;grid-template-columns:1fr 1fr 1fr;gap:0;padding:20px 0 23px;border-block:1px solid var(--hair);margin:4px 0 28px}
+.metric {padding:0 26px;border-left:1px solid var(--hair)}
+.metric:first-child {padding-left:0;border:none}
+.metric span {font-size:14px;color:var(--dim)}
+.metric div {font-variant-numeric:tabular-nums;font-size:clamp(18px,2.3vw,29px);line-height:1.4;letter-spacing:-.035em;font-weight:550}
+.metric b {font-weight:400;color:var(--dim);font-size:.82em}
+.metric i {font-style:normal;color:var(--teal);font-weight:500;margin:0 .35em}
+.summary {color:var(--dim);font-size:14px;margin:7px 0 15px}
+details {margin-top:20px;border-top:1px solid var(--hair);padding-top:14px}
+summary {cursor:pointer;color:var(--teal);font-weight:600}
+table {border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
+th,td {text-align:right;border-bottom:1px solid #d9dfd8;padding:9px 13px;white-space:nowrap}
+th {color:var(--dim);font-weight:500;font-size:13px;background:#e9ede7}
+td:first-child,th:first-child {text-align:left}
+td:last-child {color:var(--teal);font-weight:600}
+.scroll {overflow-x:auto}
+@media(max-width:750px){
+ main {padding:18px 0 30px}
+ header {flex-wrap:wrap;gap:12px}
+ .links {gap:16px;font-size:13px}
+ .open {padding:5px 10px}
+ nav {flex-wrap:wrap;margin:12px 0;gap:3px}
+ nav button,#zoom {font-size:13px;padding:6px}
+ #box:not(.full) {aspect-ratio:1.27}
+ .row {flex-wrap:wrap;gap:4px}
+ .legend {font-size:12px}
+ .metrics {grid-template-columns:1fr;gap:10px;padding:14px 0;margin-bottom:18px}
+ .metric {display:flex;align-items:center;justify-content:space-between;padding:0;border:none}
+ .metric span {font-size:13px}
+ .metric div {font-size:19px}
+ .tag {top:10px;font-size:12px}
+ .tag.left {left:9px}.tag.right {right:9px}
+ td,th {padding:8px 9px}
+}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1><small>云阙行</small>同景画质对比</h1>
+  <div class="links"><a href="4k.jpg" target="_blank" rel="noopener">查看 4K 原图 ↗</a><a class="open" href="../?quality=auto&amp;stats">进入游戏　→</a></div>
+</header>
+<nav aria-label="选择机位"><button id="zoom">查看全景</button></nav>
+<figure>
+  <div id="box">
+    <div class="view"><img id="new" alt="优化后"></div>
+    <div class="view" id="before"><img id="old" alt="优化前"></div>
+    <div id="divider"></div>
+    <span class="tag left">优化前</span><span class="tag right">优化后</span>
+    <input type="range" id="swipe" min="0" max="100" value="39" aria-label="左右拖动对比画面">
+  </div>
+  <figcaption class="row"><p id="caption"></p><span class="legend">拖动分界线　·　双侧均为 1920 × 1080 游戏截图</span></figcaption>
+</figure>
+<div class="metrics" id="metrics"></div>
+<h2>高分屏飞行实测</h2>
+<p class="summary">本机 Apple M6，每版沿天阶飞向凌霄殿 3 次，每次 12 秒。Chrome 视口为 1440 × 900，像素比为 2。后台负载有变化，结果只代表这台机器。</p>
+<div class="scroll"><table>
+  <thead><tr><th>版本</th><th>起始渲染分辨率</th><th>第 1 次</th><th>第 2 次</th><th>第 3 次</th><th>中位数</th></tr></thead>
+  <tbody id="flights"></tbody>
+</table></div>
+<details>
+  <summary>展开 15 个固定机位的绘制数据</summary>
+  <p class="summary">全程固定 1920 × 1080。每版 2 轮，每轮 5 批，每批 14 帧后同步读取一个像素。耗时取 10 批的每帧平均耗时中位数，包含 GPU 排队等待。这里测绘制吞吐量，实际飞行帧率见上表。</p>
+  <div class="scroll"><table>
+    <thead><tr><th>机位</th><th>三角形 · 前</th><th>三角形 · 后</th><th>调用 · 前</th><th>调用 · 后</th><th>耗时 · 前</th><th>耗时 · 后</th></tr></thead>
+    <tbody id="views"></tbody>
+  </table></div>
+</details>
+<p class="summary">首批资源按浏览器记录的响应体大小统计，单位为十进制 MB。原版使用本地工程，优化版使用二进制构建。两边均按需载入配音。对比图片仅供本地检查，不随游戏分发。</p>
+</main>
+<script src="measurements.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const shots=[
+  ['detail','凌霄宝殿',931,294,1070,'看匾额边缘、檐下彩画和暗部的颗粒。'],
+  ['start','天阶',950,610,816,'看石阶上的黑白噪点和远处的门洞。'],
+  ['lakeIn','瑶池',1424,374,834,'看蟠龙金鳞的线条和朱漆柱面的明暗。'],
+  ['garden','广寒宫',854,704,1250,'看树影下的苔色、石台和草地纹理。'],
+  ['falls','飞瀑',890,487,1130,'看水幕的边缘和台基交接处。']
+];
+const box=$('box'),swipe=$('swipe'),zoom=$('zoom');
+let choice=0,request=0;
+function layout(){
+ const W=box.clientWidth,H=box.clientHeight;
+ const [,,cx,cy,span]=shots[choice];
+ const scale=Math.max(W/1920,H/1080,box.classList.contains('full')?0:Math.max(W/span,H/(span/2)));
+ const x=Math.min(0,Math.max(W-1920*scale,W/2-cx*scale));
+ const y=Math.min(0,Math.max(H-1080*scale,H/2-cy*scale));
+ box.style.setProperty('--w',1920*scale+'px');
+ box.style.setProperty('--x',x+'px');
+ box.style.setProperty('--y',y+'px');
+}
+function split(){
+ const n=+swipe.value;
+ box.style.setProperty('--stop',n+'%');
+ box.querySelector('.left').hidden=n<18;
+ box.querySelector('.right').hidden=n>82;
+ swipe.setAttribute('aria-valuetext','左侧原版占 '+n+'%');
+}
+const buttons=shots.map((s,i)=>{
+ const b=document.createElement('button');b.textContent=s[1];zoom.before(b);
+ b.onclick=()=>select(i);return b;
+});
+async function select(i) {
+ const id=++request,[key,title,,,span,label]=shots[i];
+ const pair=['old','new'].map(t=>{const image=new Image();image.src=key+'-'+t+'.jpg';return image});
+ await Promise.all(pair.map(im=>im.decode()));
+ if(id!==request)return;
+ choice=i;
+ $('old').src=pair[0].src;$('new').src=pair[1].src;
+ $('old').alt=title+'优化前';$('new').alt=title+'优化后';
+ $('caption').textContent=label;
+ buttons.forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)));
+ layout();
+}
+zoom.onclick=()=>{
+ const full=box.classList.toggle('full');
+ zoom.textContent=full?'放大细节':'查看全景';layout();
+};
+new ResizeObserver(layout).observe(box);
+swipe.oninput=split;split();select(0);
+const m=window.measurements, b=m.all[0].before,a=m.all[0].after;
+const num=n=>n.toLocaleString('zh-CN');
+function metric(label,old,updated) {
+ const item=document.createElement('div');item.className='metric';
+ const head=document.createElement('span');head.textContent=label;
+ const numbers=document.createElement('div');
+ const v=document.createElement('b');v.textContent=old;
+ const arrow=document.createElement('i');arrow.textContent='→';
+ numbers.append(v,arrow,updated);item.append(head,numbers);$('metrics').append(item);
+}
+metric('开场三角形 / 帧',num(b.triangles),num(a.triangles));
+metric('开场绘制调用 / 帧',num(b.draws),num(a.draws));
+metric('首批资源', (m.old.totalBytes/1e6).toFixed(1)+' MB',(m.modern.totalBytes/1e6).toFixed(1)+' MB');
+function row(target,items){
+ const r=$(target).insertRow();
+ for(const v of items)r.insertCell().textContent=v;
+}
+for(const [key,title] of [['before','原版'],['after','优化后 · 自动']]){
+ const data=m.flights[key],fps=data.map(d=>d.fps);
+ const label=n=>n.toFixed(1)+' FPS';
+ row('flights',[title,data[0].resStart.join(' × '),...fps.map(label),label([...fps].sort((a,b)=>a-b)[1])]);
+}
+const steps=m.flights.after.map((v,i)=>v.levels.length>1?'第 '+(i+1)+' 次结束时为 '+v.resEnd.join(' × '):'').filter(Boolean);
+if(steps.length){
+ const el=document.createElement('p');el.className='summary';
+ el.textContent='自动档会根据帧时间调整负载。'+steps.join('，')+'。';
+ $('flights').closest('.scroll').after(el);
+}
+for(const {before:b,after:a,label} of m.all){
+ row('views',[label,num(b.triangles),num(a.triangles),b.draws,a.draws,b.ms.toFixed(2)+' ms',a.ms.toFixed(2)+' ms']);
+}
+</script>
+</body>
+</html>
