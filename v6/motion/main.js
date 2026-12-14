@@ -1,4 +1,4 @@
-import {Studio,ACTORS,CLIPS} from './scene.js';
+import {Studio,ACTORS,CLIPS} from './scene.js?rig=rain-1';
 import {Take,FPS} from './take.js';
 import {BoneView} from './bones.js';
 import {scenery} from './ink.js';

@@ -59,7 +59,10 @@ export class Studio {
    this.camera.aspect=w/h;
  }
  async init() {
-   await loadHero(loadGLB);
+   // The eight clips, actor sheets and Blender exports use the Rain rig.
+   // The P2 duet rig has live hands and a different cloth material, which
+   // cannot be reconstructed from this studio's fixed-width frame records.
+   await loadHero(name => loadGLB(name === 'qingni_p2' ? 'qingni' : name));
    this.actors=ACTORS.map((cfg,i)=>{
      const actor=new Figure({...cfg,lines:{}});
      return actor;
